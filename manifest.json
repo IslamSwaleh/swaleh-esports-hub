@@ -1,0 +1,13 @@
+
+{
+  "id": "/",
+  "name": "SWALEH eSPORTS HUB",
+  "short_name": "SWALEH HUB",
+  "description": "SWALEH eSPORTS HUB is a competitive eFootball tournament platform where gamers and organizers manage tournaments, fixtures, results, standings and statistics.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#080808",
+  "theme_color": "#f5c400",
+  "orientation": "portrait"
+}
