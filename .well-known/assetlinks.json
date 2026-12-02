@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.vercel.swaleh_esports_hub_one.twa",
+      "sha256_cert_fingerprints": [
+        "0B:87:0C:D5:C4:F3:3C:B2:5A:23:1C:12:B9:E7:B6:19:DB:BC:2D:70:DC:07:89:80:33:93:55:C4:0D:9D:54:A2"
+      ]
+    }
+  }
+]
