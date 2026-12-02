@@ -3859,6 +3859,146 @@ async function downloadExportCanvas(canvas, filename) {
 
 
 async function exportHubImage(type) {
+ 
+ if (type === "standings") {
+  const tournamentId = $("exportStandingTournament")?.value;
+
+  if (!tournamentId) {
+   return toast("Please select a tournament first.", true);
+  }
+
+  const tournament = state.tournaments.find(t =>
+   String(t.id) === String(tournamentId)
+  );
+
+  if (!tournament) {
+   return toast("Tournament not found.", true);
+  }
+
+  const table = await calculateTable(tournamentId);
+
+  if (!table.length) {
+   return toast("No standings data found.", true);
+  }
+
+  const canvas = document.createElement("canvas");
+  canvas.width = 1800;
+
+  const rowHeight = 86;
+  canvas.height = 390 + table.length * rowHeight;
+
+  const ctx = canvas.getContext("2d");
+
+  if (!ctx) {
+   return toast("Could not create standings image.", true);
+  }
+
+  exportCanvasHeader(
+   ctx,
+   canvas,
+   "OFFICIAL TOURNAMENT STANDINGS",
+   tournament.name
+  );
+
+  let y = 235;
+
+  // Table header
+  ctx.fillStyle = "#16C7E8";
+  ctx.fillRect(55, y, 1690, 65);
+
+  ctx.fillStyle = "#101D35";
+  ctx.font = "bold 21px Arial";
+
+  const columns = [
+   ["POS", 85],
+   ["GAMER", 205],
+   ["P", 790],
+   ["W", 900],
+   ["D", 1010],
+   ["L", 1120],
+   ["GF", 1230],
+   ["GA", 1340],
+   ["GD", 1450],
+   ["PTS", 1600]
+  ];
+
+  columns.forEach(([label, x]) => {
+   ctx.fillText(label, x, y + 42);
+  });
+
+  y += 65;
+
+  table.forEach((p, index) => {
+   ctx.fillStyle = index % 2 === 0 ? "#FFFFFF" : "#EAF1F7";
+   ctx.fillRect(55, y, 1690, rowHeight);
+
+   ctx.fillStyle = "#101D35";
+   ctx.font = "bold 23px Arial";
+   ctx.fillText(String(index + 1), 95, y + 52);
+
+   ctx.font = "bold 21px Arial";
+   exportCanvasText(ctx, p.name || "Unknown Gamer", 205, y + 43, 540, 27);
+
+   ctx.font = "20px Arial";
+
+   const values = [
+    [p.played, 790],
+    [p.wins, 900],
+    [p.draws, 1010],
+    [p.losses, 1120],
+    [p.gf, 1230],
+    [p.ga, 1340],
+    [p.gd, 1450]
+   ];
+
+   values.forEach(([value, x]) => {
+    ctx.fillText(String(value), x, y + 52);
+   });
+
+   ctx.fillStyle = "#087E9A";
+   ctx.font = "bold 25px Arial";
+   ctx.fillText(String(p.points), 1600, y + 52);
+
+   ctx.strokeStyle = "#DCE5EF";
+   ctx.beginPath();
+   ctx.moveTo(55, y + rowHeight);
+   ctx.lineTo(1745, y + rowHeight);
+   ctx.stroke();
+
+   y += rowHeight;
+  });
+
+  // Footer
+  ctx.fillStyle = "#101D35";
+  ctx.fillRect(0, canvas.height - 85, canvas.width, 85);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#16C7E8";
+  ctx.font = "bold 24px Arial";
+
+  ctx.fillText(
+   "WHERE LEGENDS ARE MADE",
+   canvas.width / 2,
+   canvas.height - 47
+  );
+
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "17px Arial";
+
+  ctx.fillText(
+   "Powered by eFootball Community",
+   canvas.width / 2,
+   canvas.height - 20
+  );
+
+  downloadExportCanvas(
+   canvas,
+   "SWALEH-STANDINGS.png"
+  );
+
+  return;
+ }
+
  if (type !== "fixtures") {
   return toast("We are adding this export next.", true);
  }
