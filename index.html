@@ -264,16 +264,73 @@ footer{text-align:center;color:#777;padding:25px;border-top:1px solid var(--line
 </section>
 
  
+
 <section id="exports" class="section">
  <h2 class="heading">📤 EXPORT & SHARE CENTER</h2>
+
+ <p class="muted">
+  Download and share tournament reports with your community.
+ </p>
+
  <div class="card">
-  <h3>Coming Soon</h3>
-  <p class="muted">
-   Download and share Fixtures, Standings,
-   Head-to-Head and Analytics.
-  </p>
+  <h3 class="heading">⚽ FIXTURES</h3>
+  <div class="field">
+   <label>Select Tournament</label>
+   <select id="exportFixtureTournament"></select>
+  </div>
+  <div class="row">
+   <button class="btn" onclick="exportHubImage('fixtures')">Download Image</button>
+   <button class="btn secondary" onclick="exportHubPDF('fixtures')">Download PDF</button>
+   <button class="btn" onclick="shareHubWhatsApp('fixtures')">WhatsApp</button>
+  </div>
+ </div>
+
+ <div class="card">
+  <h3 class="heading">🏆 STANDINGS</h3>
+  <div class="field">
+   <label>Select Tournament</label>
+   <select id="exportStandingTournament"></select>
+  </div>
+  <div class="row">
+   <button class="btn" onclick="exportHubImage('standings')">Download Image</button>
+   <button class="btn secondary" onclick="exportHubPDF('standings')">Download PDF</button>
+   <button class="btn" onclick="shareHubWhatsApp('standings')">WhatsApp</button>
+  </div>
+ </div>
+
+ <div class="card">
+  <h3 class="heading">⚔️ HEAD TO HEAD</h3>
+  <div class="formgrid">
+   <div class="field">
+    <label>First Gamer</label>
+    <select id="exportH2HOne"></select>
+   </div>
+   <div class="field">
+    <label>Second Gamer</label>
+    <select id="exportH2HTwo"></select>
+   </div>
+  </div>
+  <div class="row">
+   <button class="btn" onclick="exportHubImage('headtohead')">Download Image</button>
+   <button class="btn secondary" onclick="exportHubPDF('headtohead')">Download PDF</button>
+   <button class="btn" onclick="shareHubWhatsApp('headtohead')">WhatsApp</button>
+  </div>
+ </div>
+
+ <div class="card">
+  <h3 class="heading">📊 ANALYTICS</h3>
+  <div class="field">
+   <label>Select Tournament</label>
+   <select id="exportAnalyticsTournament"></select>
+  </div>
+  <div class="row">
+   <button class="btn" onclick="exportHubImage('analytics')">Download Image</button>
+   <button class="btn secondary" onclick="exportHubPDF('analytics')">Download PDF</button>
+   <button class="btn" onclick="shareHubWhatsApp('analytics')">WhatsApp</button>
+  </div>
  </div>
 </section>
+
 
 
 <section id="admin" class="section">
