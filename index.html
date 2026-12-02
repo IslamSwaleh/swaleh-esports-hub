@@ -1048,20 +1048,35 @@ async function deleteTournament(id){
  await loadAll();
 }
 
+
 function fillTournamentSelects(){
  const options=state.tournaments.map(t=>
-  `<option value="${t.id}">${esc(t.name)}</option>`
+  `<option value="${esc(t.id)}">${esc(t.name)}</option>`
  ).join("");
 
-["fixtureTournament","standingTournament","analyticsTournament"].forEach(id=>{
+ const tournamentSelects=[
+  "fixtureTournament",
+  "standingTournament",
+  "analyticsTournament",
+  "exportFixtureTournament",
+  "exportStandingTournament",
+  "exportAnalyticsTournament"
+ ];
+
+ tournamentSelects.forEach(id=>{
   const el=$(id);
   if(el){
    const old=el.value;
-   el.innerHTML='<option value="">Select tournament</option>'+options;
-   if(state.tournaments.some(t=>t.id===old))el.value=old;
+   el.innerHTML=
+    '<option value="">Select tournament</option>'+options;
+
+   if(state.tournaments.some(t=>String(t.id)===old)){
+    el.value=old;
+   }
   }
  });
 }
+
 
 function viewTournament(id){
  const t=state.tournaments.find(x=>x.id===id);
