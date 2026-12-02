@@ -3999,9 +3999,402 @@ async function exportHubImage(type) {
   return;
  }
 
- if (type !== "fixtures") {
-  return toast("We are adding this export next.", true);
+ 
+if (type === "headtohead") {
+ const one = $("exportH2HOne")?.value;
+ const two = $("exportH2HTwo")?.value;
+
+ if (!one || !two || one === two) {
+  return toast("Select two different gamers.", true);
  }
+
+ const playerOne = gamerName(one) || "Player 1";
+ const playerTwo = gamerName(two) || "Player 2";
+
+ const matches = state.matches
+  .filter(m =>
+   m.published_at &&
+   m.home_score !== null &&
+   m.away_score !== null &&
+   (
+    (String(m.home_gamer_id) === String(one) &&
+     String(m.away_gamer_id) === String(two)) ||
+    (String(m.home_gamer_id) === String(two) &&
+     String(m.away_gamer_id) === String(one))
+   )
+  )
+  .sort((a,b) =>
+   new Date(a.published_at) - new Date(b.published_at)
+  );
+
+ if (!matches.length) {
+  return toast("No published matches between these gamers yet.", true);
+ }
+
+ const A = {
+  wins:0, draws:0, losses:0,
+  scored:0, conceded:0, points:0
+ };
+
+ const B = {
+  wins:0, draws:0, losses:0,
+  scored:0, conceded:0, points:0
+ };
+
+ const history = [];
+
+ matches.forEach((m,i) => {
+  const firstHome =
+   String(m.home_gamer_id) === String(one);
+
+  const a = Number(firstHome ? m.home_score : m.away_score);
+  const b = Number(firstHome ? m.away_score : m.home_score);
+
+  A.scored += a;
+  A.conceded += b;
+  B.scored += b;
+  B.conceded += a;
+
+  if (a > b) {
+   A.wins++;
+   A.points += 3;
+   B.losses++;
+  } else if (b > a) {
+   B.wins++;
+   B.points += 3;
+   A.losses++;
+  } else {
+   A.draws++;
+   B.draws++;
+   A.points++;
+   B.points++;
+  }
+
+  history.push({
+   match:i+1,
+   aPoints:A.points,
+   bPoints:B.points,
+   aGoals:a,
+   bGoals:b,
+   winner:a>b ? playerOne : b>a ? playerTwo : "Draw"
+  });
+ });
+
+ const played = matches.length;
+ const rateA = Math.round(A.wins / played * 100);
+ const rateB = Math.round(B.wins / played * 100);
+
+ const gdA = A.scored - A.conceded;
+ const gdB = B.scored - B.conceded;
+
+ const canvas = document.createElement("canvas");
+ const width = 2400;
+ const rowHeight = 68;
+
+ canvas.width = width;
+ canvas.height = 1570 + played * rowHeight;
+
+ const ctx = canvas.getContext("2d");
+
+ if (!ctx) {
+  return toast("Could not create Head-to-Head image.", true);
+ }
+
+ exportCanvasHeader(
+  ctx,
+  canvas,
+  "HEAD-TO-HEAD ANALYTICS",
+  "PLAYER PERFORMANCE COMPARISON"
+ );
+
+ // Player names
+ ctx.textAlign = "center";
+
+ ctx.fillStyle = "#E5B83F";
+ ctx.font = "bold 43px Arial";
+ exportCanvasText(
+  ctx, playerOne, 600, 260, 850, 48
+ );
+
+ ctx.fillStyle = "#101D35";
+ ctx.font = "bold 38px Arial";
+ ctx.fillText("VS", 1200, 275);
+
+ ctx.fillStyle = "#38A5FF";
+ ctx.font = "bold 43px Arial";
+ exportCanvasText(
+  ctx, playerTwo, 1800, 260, 850, 48
+ );
+
+ // Summary cards
+ const cards = [
+  ["MATCHES PLAYED", played, played],
+  ["WINS", A.wins, B.wins],
+  ["DRAWS", A.draws, B.draws],
+  ["LOSSES", A.losses, B.losses],
+  ["GOALS SCORED", A.scored, B.scored],
+  ["GOALS CONCEDED", A.conceded, B.conceded],
+  ["GOAL DIFFERENCE", gdA, gdB],
+  ["TOTAL POINTS", A.points, B.points]
+ ];
+
+ const cardW = 550;
+ const cardH = 115;
+ const gap = 24;
+ const startX = 55;
+ const startY = 330;
+
+ cards.forEach((card,i) => {
+  const col = i % 4;
+  const row = Math.floor(i / 4);
+
+  const x = startX + col * (cardW + gap);
+  const y = startY + row * (cardH + 18);
+
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillRect(x,y,cardW,cardH);
+
+  ctx.strokeStyle = "#DCE5EF";
+  ctx.strokeRect(x,y,cardW,cardH);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#53647A";
+  ctx.font = "bold 20px Arial";
+  ctx.fillText(card[0],x+cardW/2,y+32);
+
+  ctx.font = "bold 36px Arial";
+  ctx.fillStyle = "#E5B83F";
+  ctx.fillText(String(card[1]),x+cardW*0.32,y+82);
+
+  ctx.fillStyle = "#38A5FF";
+  ctx.fillText(String(card[2]),x+cardW*0.70,y+82);
+ });
+
+ // Win rate comparison
+ let y = 620;
+
+ ctx.fillStyle = "#101D35";
+ ctx.font = "bold 32px Arial";
+ ctx.textAlign = "center";
+ ctx.fillText("WIN RATE COMPARISON",width/2,y);
+
+ y += 55;
+
+ ctx.textAlign = "left";
+ ctx.fillStyle = "#E5B83F";
+ ctx.font = "bold 26px Arial";
+ ctx.fillText(playerOne + "  " + rateA + "%",120,y);
+
+ ctx.textAlign = "right";
+ ctx.fillStyle = "#38A5FF";
+ ctx.fillText(playerTwo + "  " + rateB + "%",2280,y);
+
+ y += 25;
+
+ ctx.fillStyle = "#E5B83F";
+ ctx.fillRect(120,y,2160 * rateA / 100,30);
+
+ ctx.fillStyle = "#38A5FF";
+ ctx.fillRect(120 + 2160 * rateA / 100,y,
+  2160 * rateB / 100,30);
+
+ // Points progress graph
+ const graphTop = 770;
+ const graphBottom = 1190;
+ const graphLeft = 190;
+ const graphRight = 2210;
+ const graphWidth = graphRight - graphLeft;
+ const graphHeight = graphBottom - graphTop;
+
+ ctx.fillStyle = "#101D35";
+ ctx.font = "bold 36px Arial";
+ ctx.textAlign = "center";
+ ctx.fillText("POINTS PROGRESS GRAPH",width/2,720);
+
+ // Graph background
+ ctx.fillStyle = "#FFFFFF";
+ ctx.fillRect(100,graphTop-45,2200,graphHeight+110);
+
+ ctx.strokeStyle = "#DCE5EF";
+ ctx.lineWidth = 2;
+
+ const maxPoints = Math.max(
+  3,
+  ...history.map(h => Math.max(h.aPoints,h.bPoints))
+ );
+
+ for (let i=0;i<=4;i++) {
+  const gy = graphTop + (graphHeight/4)*i;
+
+  ctx.beginPath();
+  ctx.moveTo(graphLeft,gy);
+  ctx.lineTo(graphRight,gy);
+  ctx.stroke();
+
+  ctx.fillStyle = "#53647A";
+  ctx.font = "18px Arial";
+  ctx.textAlign = "right";
+  ctx.fillText(
+   String(Math.round(maxPoints*(4-i)/4)),
+   graphLeft-20,
+   gy+7
+  );
+ }
+
+ const getPoint = (value,index) => ({
+  x: graphLeft +
+   (index / Math.max(1,history.length-1)) * graphWidth,
+  y: graphBottom - (value/maxPoints)*graphHeight
+ });
+
+ const drawLine = (key,color) => {
+  ctx.beginPath();
+
+  history.forEach((h,i) => {
+   const p = getPoint(h[key],i);
+
+   if (i===0) ctx.moveTo(p.x,p.y);
+   else ctx.lineTo(p.x,p.y);
+  });
+
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 7;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.stroke();
+
+  history.forEach((h,i) => {
+   const p = getPoint(h[key],i);
+
+   ctx.beginPath();
+   ctx.arc(p.x,p.y,9,0,Math.PI*2);
+   ctx.fillStyle = color;
+   ctx.fill();
+   ctx.strokeStyle = "#FFFFFF";
+   ctx.lineWidth = 3;
+   ctx.stroke();
+  });
+ };
+
+ drawLine("aPoints","#E5B83F");
+ drawLine("bPoints","#38A5FF");
+
+ // Graph labels
+ ctx.fillStyle = "#53647A";
+ ctx.font = "20px Arial";
+ ctx.textAlign = "left";
+ ctx.fillText("Match 1",graphLeft,graphBottom+40);
+
+ ctx.textAlign = "right";
+ ctx.fillText(
+  "Match " + played,
+  graphRight,
+  graphBottom+40
+ );
+
+ // Graph legend
+ ctx.textAlign = "center";
+ ctx.font = "bold 22px Arial";
+
+ ctx.fillStyle = "#E5B83F";
+ ctx.fillText("● " + playerOne,850,graphTop-10);
+
+ ctx.fillStyle = "#38A5FF";
+ ctx.fillText("● " + playerTwo,1550,graphTop-10);
+
+ // Match history
+ let tableY = 1280;
+
+ ctx.fillStyle = "#101D35";
+ ctx.font = "bold 34px Arial";
+ ctx.textAlign = "center";
+ ctx.fillText("MATCH HISTORY",width/2,tableY);
+
+ tableY += 45;
+
+ ctx.fillStyle = "#16C7E8";
+ ctx.fillRect(70,tableY,2260,55);
+
+ ctx.fillStyle = "#101D35";
+ ctx.font = "bold 21px Arial";
+ ctx.textAlign = "left";
+ ctx.fillText("MATCH",100,tableY+36);
+ ctx.fillText("SCORE",650,tableY+36);
+ ctx.fillText("WINNER",1300,tableY+36);
+
+ tableY += 55;
+
+ matches.forEach((m,i) => {
+  const firstHome =
+   String(m.home_gamer_id) === String(one);
+
+  const a = Number(firstHome ? m.home_score : m.away_score);
+  const b = Number(firstHome ? m.away_score : m.home_score);
+
+  const winner =
+   a>b ? playerOne : b>a ? playerTwo : "Draw";
+
+  ctx.fillStyle = i%2===0 ? "#FFFFFF" : "#EAF1F7";
+  ctx.fillRect(70,tableY,2260,rowHeight);
+
+  ctx.fillStyle = "#101D35";
+  ctx.font = "bold 22px Arial";
+  ctx.textAlign = "left";
+  ctx.fillText("Match " + (i+1),100,tableY+43);
+
+  ctx.fillStyle = "#087E9A";
+  ctx.font = "bold 25px Arial";
+  ctx.fillText(a + "  -  " + b,650,tableY+43);
+
+  ctx.fillStyle =
+   winner==="Draw" ? "#101D35" :
+   winner===playerOne ? "#B58A16" : "#1679C5";
+
+  ctx.font = "bold 22px Arial";
+  exportCanvasText(ctx,winner,1300,tableY+35,850,25);
+
+  ctx.strokeStyle = "#DCE5EF";
+  ctx.beginPath();
+  ctx.moveTo(70,tableY+rowHeight);
+  ctx.lineTo(2330,tableY+rowHeight);
+  ctx.stroke();
+
+  tableY += rowHeight;
+ });
+
+ // Footer
+ ctx.fillStyle = "#101D35";
+ ctx.fillRect(0,canvas.height-85,width,85);
+
+ ctx.textAlign = "center";
+ ctx.fillStyle = "#16C7E8";
+ ctx.font = "bold 25px Arial";
+ ctx.fillText(
+  "WHERE LEGENDS ARE MADE",
+  width/2,
+  canvas.height-48
+ );
+
+ ctx.fillStyle = "#FFFFFF";
+ ctx.font = "18px Arial";
+ ctx.fillText(
+  "Powered by eFootball Community",
+  width/2,
+  canvas.height-20
+ );
+
+ downloadExportCanvas(
+  canvas,
+  "SWALEH-HEAD-TO-HEAD.png"
+ );
+
+ return;
+}
+
+if (type !== "fixtures") {
+ return toast("We are adding this export next.", true);
+}
+
 
  const tournamentId = $("exportFixtureTournament")?.value;
 
