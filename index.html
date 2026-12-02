@@ -4391,7 +4391,640 @@ if (type === "headtohead") {
  return;
 }
 
-if (type !== "fixtures") {
+
+if (type === "analytics") {
+ const tournamentId = $("exportAnalyticsTournament")?.value;
+
+ if (!tournamentId) {
+  return toast("Please select a tournament first.", true);
+ }
+
+ const tournament = state.tournaments.find(t =>
+  String(t.id) === String(tournamentId)
+ );
+
+ if (!tournament) {
+  return toast("Tournament not found.", true);
+ }
+
+ toast("Preparing high-resolution analytics image...");
+
+ const {data: registrations, error} = await sb
+  .from("tournament_registrations")
+  .select("gamer_id")
+  .eq("tournament_id", tournamentId);
+
+ if (error) {
+  return toast("Could not load tournament analytics: " + error.message, true);
+ }
+
+ const gamerIds = [...new Set(
+  (registrations || []).map(r => String(r.gamer_id))
+ )];
+
+ const gamers = state.gamers.filter(g =>
+  gamerIds.includes(String(g.id))
+ );
+
+ const matches = state.matches.filter(m =>
+  String(m.tournament_id) === String(tournamentId) &&
+  !m.is_bye &&
+  m.published_at &&
+  m.home_score !== null &&
+  m.away_score !== null
+ );
+
+ const stats = gamers.map(g => {
+  const played = matches.filter(m =>
+   String(m.home_gamer_id) === String(g.id) ||
+   String(m.away_gamer_id) === String(g.id)
+  );
+
+  let wins = 0, draws = 0, losses = 0;
+  let goals = 0, conceded = 0;
+
+  played.forEach(m => {
+   const home = String(m.home_gamer_id) === String(g.id);
+   const own = Number(home ? m.home_score : m.away_score);
+   const opp = Number(home ? m.away_score : m.home_score);
+
+   goals += own;
+   conceded += opp;
+
+   if (own > opp) wins++;
+   else if (own < opp) losses++;
+   else draws++;
+  });
+
+  return {
+   id: g.id,
+   name: g.full_name,
+   played: played.length,
+   wins,
+   draws,
+   losses,
+   goals,
+   conceded,
+   gd: goals - conceded,
+   points: wins * 3 + draws
+  };
+ }).sort((a,b) =>
+  b.points-a.points || b.gd-a.gd || b.goals-a.goals
+ );
+
+ const hasEnoughData = matches.length > 0 && stats.length > 0;
+
+ const strengthScores = stats.map(p =>
+  1 + (p.wins * 3) + p.draws +
+  (p.gd * 0.25) + (p.goals * 0.1)
+ );
+
+ const strengthTotal = strengthScores.reduce((sum,n) => sum+n, 0);
+
+ stats.forEach((p,i) => {
+  p.probability = hasEnoughData && strengthTotal > 0
+   ? Number((strengthScores[i] / strengthTotal * 100).toFixed(1))
+   : null;
+ });
+
+ const matchWins = matches.filter(m =>
+  Number(m.home_score) !== Number(m.away_score)
+ ).length;
+
+ const matchDraws = matches.length - matchWins;
+
+ const totalGoals = matches.reduce((sum,m) =>
+  sum + Number(m.home_score) + Number(m.away_score), 0
+ );
+
+ const totalMatches = state.matches.filter(m =>
+  String(m.tournament_id) === String(tournamentId) &&
+  !m.is_bye
+ ).length;
+
+ const remaining = Math.max(0, totalMatches - matches.length);
+
+ // High-resolution landscape canvas
+ const canvas = document.createElement("canvas");
+ const width = 2600;
+ const rowHeight = 58;
+
+ canvas.width = width;
+ canvas.height = 2700 + Math.min(stats.length,20) * rowHeight;
+
+ const ctx = canvas.getContext("2d");
+
+ if (!ctx) {
+  return toast("Could not create analytics image.", true);
+ }
+
+ // Analytics colour palette
+ const C = {
+  bg: "#071426",
+  panel: "#F5F8FC",
+  white: "#FFFFFF",
+  navy: "#101D35",
+  muted: "#63738A",
+  gold: "#F5C400",
+  cyan: "#16C7E8",
+  purple: "#9B72F2",
+  green: "#24B47E",
+  red: "#E45B68",
+  line: "#DCE5EF"
+ };
+
+ // Background
+ ctx.fillStyle = C.bg;
+ ctx.fillRect(0,0,width,canvas.height);
+
+ // Header
+ ctx.fillStyle = "#0D203B";
+ ctx.fillRect(0,0,width,220);
+
+ ctx.fillStyle = C.cyan;
+ ctx.fillRect(0,215,width,5);
+
+ ctx.textAlign = "center";
+ ctx.fillStyle = C.cyan;
+ ctx.font = "bold 34px Arial";
+ ctx.fillText("SWALEH eSPORTS HUB",width/2,65);
+
+ ctx.fillStyle = C.white;
+ ctx.font = "bold 58px Arial";
+ ctx.fillText("TOURNAMENT ANALYTICS",width/2,135);
+
+ ctx.fillStyle = "#B9C8DB";
+ ctx.font = "26px Arial";
+ exportCanvasText(
+  ctx,
+  tournament.name,
+  width/2,
+  180,
+  1800,
+  30
+ );
+
+ // Reusable panel
+ function panel(x,y,w,h,title) {
+  ctx.fillStyle = C.panel;
+  ctx.fillRect(x,y,w,h);
+
+  ctx.strokeStyle = "#D5E0EC";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x,y,w,h);
+
+  ctx.fillStyle = C.navy;
+  ctx.font = "bold 29px Arial";
+  ctx.textAlign = "left";
+  ctx.fillText(title,x+30,y+48);
+ }
+
+ // Summary cards
+ const metrics = [
+  ["REGISTERED GAMERS",gamers.length,C.cyan],
+  ["PUBLISHED MATCHES",matches.length,C.green],
+  ["TOTAL GOALS",totalGoals,C.gold],
+  ["REMAINING MATCHES",remaining,C.purple]
+ ];
+
+ const metricW = 590;
+ const metricGap = 40;
+
+ metrics.forEach((item,i) => {
+  const x = 90 + i*(metricW+metricGap);
+  const y = 260;
+
+  ctx.fillStyle = "#132B49";
+  ctx.fillRect(x,y,metricW,170);
+
+  ctx.fillStyle = item[2];
+  ctx.fillRect(x,y,metricW,9);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#B9C8DB";
+  ctx.font = "bold 23px Arial";
+  ctx.fillText(item[0],x+metricW/2,y+55);
+
+  ctx.fillStyle = C.white;
+  ctx.font = "bold 66px Arial";
+  ctx.fillText(String(item[1]),x+metricW/2,y+130);
+ });
+
+ // Chart layout
+ const left = 70;
+ const right = 1330;
+ const panelW = 1200;
+ const panelH = 470;
+
+ // 1. Match outcomes doughnut
+ panel(left,480,panelW,panelH,"01 • MATCH OUTCOMES");
+
+ const outcomeTotal = matchWins + matchDraws;
+ const cx1 = left+350;
+ const cy1 = 730;
+ const radius1 = 145;
+
+ if (outcomeTotal > 0) {
+  let angle = -Math.PI/2;
+
+  [
+   [matchWins,C.green],
+   [matchDraws,C.gold]
+  ].forEach(([value,color]) => {
+   const next = angle + value/outcomeTotal*Math.PI*2;
+
+   ctx.beginPath();
+   ctx.arc(cx1,cy1,radius1,angle,next);
+   ctx.arc(cx1,cy1,85,next,angle,true);
+   ctx.closePath();
+   ctx.fillStyle = color;
+   ctx.fill();
+
+   angle = next;
+  });
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = C.navy;
+  ctx.font = "bold 48px Arial";
+  ctx.fillText(String(outcomeTotal),cx1,cy1+12);
+  ctx.font = "19px Arial";
+  ctx.fillText("MATCHES",cx1,cy1+43);
+ } else {
+  ctx.fillStyle = C.muted;
+  ctx.font = "24px Arial";
+  ctx.textAlign = "center";
+  ctx.fillText("No published results",cx1,cy1);
+ }
+
+ ctx.textAlign = "left";
+ ctx.font = "bold 27px Arial";
+
+ ctx.fillStyle = C.green;
+ ctx.fillText("● Decisive Matches: " + matchWins,left+600,680);
+
+ ctx.fillStyle = C.gold;
+ ctx.fillText("● Draws: " + matchDraws,left+600,755);
+
+ // 2. Match progress doughnut
+ panel(right,480,panelW,panelH,"02 • MATCH PROGRESS");
+
+ const cx2 = right+350;
+ const cy2 = 730;
+ const progressTotal = matches.length+remaining;
+
+ if (progressTotal > 0) {
+  let angle = -Math.PI/2;
+
+  [
+   [matches.length,C.cyan],
+   [remaining,C.purple]
+  ].forEach(([value,color]) => {
+   const next = angle + value/progressTotal*Math.PI*2;
+
+   ctx.beginPath();
+   ctx.arc(cx2,cy2,145,angle,next);
+   ctx.arc(cx2,cy2,85,next,angle,true);
+   ctx.closePath();
+   ctx.fillStyle = color;
+   ctx.fill();
+
+   angle = next;
+  });
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = C.navy;
+  ctx.font = "bold 48px Arial";
+  ctx.fillText(
+   Math.round(matches.length/progressTotal*100)+"%",
+   cx2,cy2+12
+  );
+ } else {
+  ctx.fillStyle = C.muted;
+  ctx.font = "24px Arial";
+  ctx.textAlign = "center";
+  ctx.fillText("No fixtures available",cx2,cy2);
+ }
+
+ ctx.textAlign = "left";
+ ctx.font = "bold 27px Arial";
+
+ ctx.fillStyle = C.cyan;
+ ctx.fillText("● Published: " + matches.length,right+600,680);
+
+ ctx.fillStyle = C.purple;
+ ctx.fillText("● Remaining: " + remaining,right+600,755);
+
+ // 3. Top scorers
+ panel(left,980,panelW,panelH,"03 • TOP SCORERS");
+
+ const scorers = [...stats]
+  .sort((a,b)=>b.goals-a.goals)
+  .slice(0,10);
+
+ const maxGoals = Math.max(1,...scorers.map(p=>p.goals));
+
+ scorers.forEach((p,i) => {
+  const y = 1055+i*35;
+
+  ctx.fillStyle = C.navy;
+  ctx.font = "bold 19px Arial";
+  ctx.textAlign = "left";
+  ctx.fillText(
+   (i+1)+". "+p.name,
+   left+30,y+18
+  );
+
+  const bx = left+520;
+  const bw = 520;
+
+  ctx.fillStyle = "#DCE5EF";
+  ctx.fillRect(bx,y,bw,20);
+
+  ctx.fillStyle = C.gold;
+  ctx.fillRect(bx,y,bw*p.goals/maxGoals,20);
+
+  ctx.textAlign = "right";
+  ctx.fillStyle = C.navy;
+  ctx.font = "bold 20px Arial";
+  ctx.fillText(String(p.goals),left+1135,y+18);
+ });
+
+ if (!scorers.length) {
+  ctx.fillStyle = C.muted;
+  ctx.font = "24px Arial";
+  ctx.textAlign = "center";
+  ctx.fillText("No scoring data available",left+panelW/2,1200);
+ }
+
+ // 4. Gamer performance
+ panel(right,980,panelW,panelH,"04 • GAMER PERFORMANCE");
+
+ const top = stats.slice(0,8);
+ const maxPerformance = Math.max(
+  1,...top.map(p=>Math.max(p.wins,p.draws,p.losses))
+ );
+
+ top.forEach((p,i) => {
+  const y = 1050+i*42;
+
+  ctx.fillStyle = C.navy;
+  ctx.font = "bold 18px Arial";
+  ctx.textAlign = "left";
+  exportCanvasText(ctx,p.name,right+25,y+15,260,20);
+
+  const bx = right+310;
+  const unit = 570/maxPerformance;
+
+  [
+   [p.wins,C.green],
+   [p.draws,C.gold],
+   [p.losses,C.red]
+  ].forEach((item,j) => {
+   const x = bx+j*195;
+
+   ctx.fillStyle = "#DCE5EF";
+   ctx.fillRect(x,y,175,19);
+
+   ctx.fillStyle = item[1];
+   ctx.fillRect(x,y,Math.max(0,item[0]*unit),19);
+
+   ctx.textAlign = "right";
+   ctx.fillStyle = C.navy;
+   ctx.font = "bold 17px Arial";
+   ctx.fillText(String(item[0]),x+170,y-5);
+  });
+ });
+
+ // Performance legend
+ [
+  ["Wins",C.green],
+  ["Draws",C.gold],
+  ["Losses",C.red]
+ ].forEach((item,i) => {
+  ctx.fillStyle = item[1];
+  ctx.fillRect(right+330+i*220,1395,18,18);
+  ctx.fillStyle = C.navy;
+  ctx.font = "18px Arial";
+  ctx.textAlign = "left";
+  ctx.fillText(item[0],right+355+i*220,1411);
+ });
+
+ // 5. Goals scored vs conceded
+ panel(left,1480,2460,470,"05 • GOALS SCORED VS CONCEDED");
+
+ const goalPlayers = [...stats]
+  .sort((a,b)=>b.goals-a.goals)
+  .slice(0,10);
+
+ const maxGoalValue = Math.max(
+  1,...goalPlayers.map(p=>Math.max(p.goals,p.conceded))
+ );
+
+ goalPlayers.forEach((p,i) => {
+  const y = 1550+i*34;
+
+  ctx.fillStyle = C.navy;
+  ctx.font = "bold 18px Arial";
+  ctx.textAlign = "left";
+  exportCanvasText(ctx,p.name,left+30,y+16,400,20);
+
+  const bx = left+480;
+  const scale = 1450/maxGoalValue;
+
+  ctx.fillStyle = C.green;
+  ctx.fillRect(bx,y,Math.max(2,p.goals*scale),13);
+
+  ctx.fillStyle = C.red;
+  ctx.fillRect(bx,y+15,Math.max(2,p.conceded*scale),13);
+
+  ctx.fillStyle = C.navy;
+  ctx.font = "bold 17px Arial";
+  ctx.textAlign = "right";
+  ctx.fillText(
+   p.goals+" / "+p.conceded,
+   left+2370,y+17
+  );
+ });
+
+ // Goal chart legend
+ ctx.textAlign = "left";
+ ctx.font = "bold 18px Arial";
+
+ ctx.fillStyle = C.green;
+ ctx.fillText("● Goals Scored",left+600,1928);
+
+ ctx.fillStyle = C.red;
+ ctx.fillText("● Goals Conceded",left+900,1928);
+
+ // 6. Winning probability
+ const probabilityY = 1990;
+
+ panel(left,probabilityY,2460,420,"06 • TOURNAMENT WINNING PROBABILITY");
+
+ ctx.fillStyle = C.muted;
+ ctx.font = "20px Arial";
+ ctx.textAlign = "left";
+
+ ctx.fillText(
+  "Estimated chances based on published tournament performance",
+  left+30,
+  probabilityY+85
+ );
+
+ const probabilityPlayers = stats.slice(0,12);
+
+ probabilityPlayers.forEach((p,i) => {
+  const y = probabilityY+125+i*26;
+
+  ctx.fillStyle = C.navy;
+  ctx.font = "bold 17px Arial";
+  ctx.textAlign = "left";
+  exportCanvasText(ctx,p.name,left+30,y+13,430,19);
+
+  ctx.fillStyle = "#DCE5EF";
+  ctx.fillRect(left+500,y,1650,14);
+
+  if (p.probability !== null) {
+   ctx.fillStyle = C.green;
+   ctx.fillRect(
+    left+500,y,
+    1650*p.probability/100,
+    14
+   );
+  }
+
+  ctx.textAlign = "right";
+  ctx.fillStyle = C.navy;
+  ctx.font = "bold 18px Arial";
+  ctx.fillText(
+   p.probability===null ? "N/A" : p.probability+"%",
+   left+2370,y+14
+  );
+ });
+
+ if (!hasEnoughData) {
+  ctx.textAlign = "center";
+  ctx.fillStyle = C.red;
+  ctx.font = "bold 24px Arial";
+  ctx.fillText(
+   "Insufficient data — publish match results to calculate probabilities.",
+   width/2,
+   probabilityY+260
+  );
+ }
+
+ // 7. Tournament leaderboard
+ const tableY = 2440;
+
+ panel(left,tableY,2460,100+Math.min(stats.length,20)*rowHeight,
+  "07 • TOURNAMENT LEADERBOARD"
+ );
+
+ const headers = [
+  ["POS",left+30],
+  ["GAMER",left+130],
+  ["P",left+1050],
+  ["W",left+1200],
+  ["D",left+1350],
+  ["L",left+1500],
+  ["GF",left+1650],
+  ["GA",left+1800],
+  ["GD",left+1950],
+  ["PTS",left+2200]
+ ];
+
+ const headerY = tableY+100;
+
+ ctx.fillStyle = C.cyan;
+ ctx.fillRect(left+20,headerY,2420,48);
+
+ ctx.fillStyle = C.navy;
+ ctx.font = "bold 19px Arial";
+ ctx.textAlign = "left";
+
+ headers.forEach(item => {
+  ctx.fillText(item[0],item[1],headerY+32);
+ });
+
+ stats.slice(0,20).forEach((p,i) => {
+  const y = headerY+48+i*rowHeight;
+
+  ctx.fillStyle = i%2===0 ? C.white : "#EAF1F7";
+  ctx.fillRect(left+20,y,2420,rowHeight);
+
+  ctx.fillStyle = C.navy;
+  ctx.font = "bold 20px Arial";
+
+  const values = [
+   [i+1,left+30],
+   [p.name,left+130],
+   [p.played,left+1050],
+   [p.wins,left+1200],
+   [p.draws,left+1350],
+   [p.losses,left+1500],
+   [p.goals,left+1650],
+   [p.conceded,left+1800],
+   [p.gd,left+1950],
+   [p.points,left+2200]
+  ];
+
+  values.forEach((item,j) => {
+   ctx.fillStyle = j===9 ? "#087E9A" : C.navy;
+   ctx.font = j===9 ? "bold 23px Arial" : "bold 19px Arial";
+
+   exportCanvasText(
+    ctx,
+    String(item[0]),
+    item[1],
+    y+35,
+    j===1 ? 850 : 100,
+    22
+   );
+  });
+ });
+
+ if (!stats.length) {
+  ctx.fillStyle = C.muted;
+  ctx.font = "24px Arial";
+  ctx.textAlign = "center";
+  ctx.fillText(
+   "No registered gamers found.",
+   width/2,
+   headerY+110
+  );
+ }
+
+ // Footer
+ ctx.fillStyle = "#0D203B";
+ ctx.fillRect(0,canvas.height-100,width,100);
+
+ ctx.textAlign = "center";
+ ctx.fillStyle = C.cyan;
+ ctx.font = "bold 30px Arial";
+ ctx.fillText(
+  "WHERE LEGENDS ARE MADE",
+  width/2,
+  canvas.height-58
+ );
+
+ ctx.fillStyle = C.white;
+ ctx.font = "20px Arial";
+ ctx.fillText(
+  "Powered by eFootball Community",
+  width/2,
+  canvas.height-25
+ );
+
+ downloadExportCanvas(
+  canvas,
+  "SWALEH-TOURNAMENT-ANALYTICS.png"
+ );
+
+ return;
+}
+
+ 
+ if (type !== "fixtures") {
  return toast("We are adding this export next.", true);
 }
 
