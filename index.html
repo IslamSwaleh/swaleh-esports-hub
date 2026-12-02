@@ -3753,6 +3753,227 @@ initializeHub().catch(error=>{
 /* =====================================
    END OF SWALEH eSPORTS HUB
 ===================================== */
+
+/* =========================================
+   SWALEH eSPORTS HUB
+   EXPORT ENGINE - FIXTURES IMAGE
+========================================= */
+
+function exportCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
+ const words = String(text ?? "").split(" ");
+ let line = "";
+ const lines = [];
+
+ words.forEach(word => {
+  const test = line ? line + " " + word : word;
+
+  if (ctx.measureText(test).width > maxWidth && line) {
+   lines.push(line);
+   line = word;
+  } else {
+   line = test;
+  }
+ });
+
+ if (line) lines.push(line);
+
+ lines.forEach((item, index) => {
+  ctx.fillText(item, x, y + index * lineHeight);
+ });
+
+ return lines.length * lineHeight;
+}
+
+function exportCanvasHeader(ctx, canvas, title, subtitle) {
+ ctx.fillStyle = "#F5F8FC";
+ ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+ ctx.fillStyle = "#101D35";
+ ctx.fillRect(0, 0, canvas.width, 190);
+
+ ctx.fillStyle = "#16C7E8";
+ ctx.fillRect(0, 185, canvas.width, 5);
+
+ ctx.textAlign = "center";
+ ctx.fillStyle = "#16C7E8";
+ ctx.font = "bold 27px Arial";
+ ctx.fillText("SWALEH eSPORTS HUB", canvas.width / 2, 55);
+
+ ctx.fillStyle = "#FFFFFF";
+ ctx.font = "bold 43px Arial";
+ ctx.fillText(title, canvas.width / 2, 112);
+
+ ctx.fillStyle = "#DCE5EF";
+ ctx.font = "22px Arial";
+ ctx.fillText(subtitle, canvas.width / 2, 153);
+
+ ctx.textAlign = "left";
+}
+
+function downloadExportCanvas(canvas, filename) {
+ canvas.toBlob(blob => {
+  if (!blob) {
+   toast("Image generation failed. Please try again.", true);
+   return;
+  }
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+
+  toast("Fixtures image generated!");
+ }, "image/png");
+}
+
+async function exportHubImage(type) {
+ if (type !== "fixtures") {
+  return toast("We are adding this export next.", true);
+ }
+
+ const tournamentId = $("exportFixtureTournament")?.value;
+
+ if (!tournamentId) {
+  return toast("Please select a tournament first.", true);
+ }
+
+ const tournament = state.tournaments.find(t =>
+  String(t.id) === String(tournamentId)
+ );
+
+ if (!tournament) {
+  return toast("Tournament not found.", true);
+ }
+
+ const matches = state.matches.filter(m =>
+  String(m.tournament_id) === String(tournamentId)
+ );
+
+ if (!matches.length) {
+  return toast("No fixtures found for this tournament.", true);
+ }
+
+ const canSeeUnpublishedScores =
+  state.isAdmin || state.isOrganizer || state.isSuperAdmin;
+
+ const rows = matches.map((m, index) => {
+  const hasScore =
+   m.home_score !== null &&
+   m.away_score !== null;
+
+  const scoreIsPublic = Boolean(m.published_at);
+
+  const score = hasScore &&
+   (canSeeUnpublishedScores || scoreIsPublic)
+    ? `${m.home_score}  -  ${m.away_score}`
+    : "-  :  -";
+
+  return {
+   number: index + 1,
+   home: gamerName(m.home_gamer_id) || "Unknown Gamer",
+   away: gamerName(m.away_gamer_id) || "Unknown Gamer",
+   score,
+   round: m.round_number ? `Round ${m.round_number}` : "",
+   stage: m.stage || ""
+  };
+ });
+
+ const rowHeight = 76;
+ const canvas = document.createElement("canvas");
+
+ canvas.width = 1400;
+ canvas.height = 280 + rows.length * rowHeight + 110;
+
+ const ctx = canvas.getContext("2d");
+
+ if (!ctx) {
+  return toast("Could not create export image.", true);
+ }
+
+ exportCanvasHeader(
+  ctx,
+  canvas,
+  "FIXTURES & RESULTS",
+  tournament.name
+ );
+
+ let y = 235;
+
+ // Table header
+ ctx.fillStyle = "#16C7E8";
+ ctx.fillRect(55, y, 1290, 58);
+
+ ctx.fillStyle = "#101D35";
+ ctx.font = "bold 21px Arial";
+
+ ctx.fillText("NO.", 80, y + 37);
+ ctx.fillText("HOME GAMER", 175, y + 37);
+ ctx.fillText("SCORE", 760, y + 37);
+ ctx.fillText("AWAY GAMER", 930, y + 37);
+
+ y += 58;
+
+ rows.forEach((row, index) => {
+  ctx.fillStyle = index % 2 === 0 ? "#FFFFFF" : "#EAF1F7";
+  ctx.fillRect(55, y, 1290, rowHeight);
+
+  ctx.fillStyle = "#101D35";
+  ctx.font = "bold 21px Arial";
+  ctx.fillText(String(row.number), 80, y + 43);
+
+  ctx.font = "20px Arial";
+  exportCanvasText(ctx, row.home, 175, y + 33, 500, 25);
+
+  ctx.fillStyle = "#087E9A";
+  ctx.font = "bold 24px Arial";
+  ctx.fillText(row.score, 760, y + 43);
+
+  ctx.fillStyle = "#101D35";
+  ctx.font = "20px Arial";
+  exportCanvasText(ctx, row.away, 930, y + 33, 380, 25);
+
+  ctx.strokeStyle = "#DCE5EF";
+  ctx.beginPath();
+  ctx.moveTo(55, y + rowHeight);
+  ctx.lineTo(1345, y + rowHeight);
+  ctx.stroke();
+
+  y += rowHeight;
+ });
+
+ ctx.fillStyle = "#101D35";
+ ctx.fillRect(0, canvas.height - 85, canvas.width, 85);
+
+ ctx.textAlign = "center";
+ ctx.fillStyle = "#16C7E8";
+ ctx.font = "bold 22px Arial";
+ ctx.fillText(
+  "WHERE LEGENDS ARE MADE",
+  canvas.width / 2,
+  canvas.height - 47
+ );
+
+ ctx.fillStyle = "#FFFFFF";
+ ctx.font = "16px Arial";
+ ctx.fillText(
+  "Powered by eFootball Community",
+  canvas.width / 2,
+  canvas.height - 20
+ );
+
+ downloadExportCanvas(
+  canvas,
+  "SWALEH-FIXTURES.png"
+ );
+}
+
+ 
 </script>
 </body>
 </html>
