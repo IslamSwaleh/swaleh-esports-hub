@@ -831,14 +831,31 @@ function viewGamer(id){
  `);
 }
 
+
 function fillGamerSelects(){
  const options=state.gamers.map(g=>
-  `<option value="${g.id}">${esc(g.full_name)}</option>`
+  `<option value="${esc(g.id)}">${esc(g.full_name)}</option>`
  ).join("");
 
- ["h2hOne","h2hTwo"].forEach(id=>{
+ const gamerSelects=[
+  "h2hOne",
+  "h2hTwo",
+  "exportH2HOne",
+  "exportH2HTwo"
+ ];
+
+ gamerSelects.forEach(id=>{
   const el=$(id);
-  if(el)el.innerHTML='<option value="">Select gamer</option>'+options;
+  if(el){
+   const old=el.value;
+
+   el.innerHTML=
+    '<option value="">Select gamer</option>'+options;
+
+   if(state.gamers.some(g=>String(g.id)===old)){
+    el.value=old;
+   }
+  }
  });
 }
 
