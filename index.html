@@ -614,15 +614,26 @@ function openSignup(){
 }
 
 
+
 async function signUpOrganizer(e){
  e.preventDefault();
 
  const email=$("signupEmail").value.trim();
  const password=$("signupPassword").value;
  const confirmPassword=$("signupConfirm").value;
+ const selectedRole=$("signupRole").value;
 
- if(password.length<6){
-  return toast("Password must have at least 6 characters.",true);
+ const allowedRoles=[
+  "independent_super_admin",
+  "independent_tournament_organizer"
+ ];
+
+ if(!allowedRoles.includes(selectedRole)){
+  return toast("Invalid account type.",true);
+ }
+
+ if(password.length<8){
+  return toast("Password must have at least 8 characters.",true);
  }
 
  if(password!==confirmPassword){
@@ -635,7 +646,12 @@ async function signUpOrganizer(e){
 
  const {data,error}=await sb.auth.signUp({
   email,
-  password
+  password,
+  options:{
+   data:{
+    account_type:selectedRole
+   }
+  }
  });
 
  if(error){
@@ -647,20 +663,21 @@ async function signUpOrganizer(e){
  if(data.session){
   await checkAuth();
 
-  if(state.role!=="organizer"){
-   toast("Account created, but Organizer role could not be verified. Contact support.",true);
+  if(state.role!==selectedRole){
+   toast("Account created, but role verification failed. Contact support.",true);
    return;
   }
 
   closeModal();
-  toast("Welcome! Your Organizer account is ready.");
+  toast("Welcome! Your account is ready.");
   await loadAll();
   goTo("admin");
  }else{
   closeModal();
-  toast("Account created! Check your email to confirm your account.");
+  toast("Account created! Check your email if confirmation is required.");
  }
 }
+
 
 
 async function signInAdmin(e){
