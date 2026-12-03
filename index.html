@@ -1524,9 +1524,8 @@ function renderBracketView(tournament,allMatches){
  };
 
  const visibleMatches=allMatches.filter(m=>
-  stages.includes(m.stage)&&
-  (state.isAdmin||m.published_at)
- );
+  stages.includes(m.stage)
+);
 
  const available=stages.filter(stage=>
   visibleMatches.some(m=>m.stage===stage)
