@@ -1440,31 +1440,49 @@ async function deleteTournament(id){
 }
 
 
-function fillTournamentSelects(){
- const options=state.tournaments.map(t=>
+
+function renderTournamentSelect(id, searchId){
+ const el=$(id);
+ if(!el)return;
+
+ const search=$(searchId);
+ const query=(search?.value||"").trim().toLowerCase();
+ const old=el.value;
+
+ const filtered=state.tournaments.filter(t=>
+  !query||
+  String(t.name||"").toLowerCase().includes(query)||
+  String(t.id)===old
+ );
+
+ const options=filtered.map(t=>
   `<option value="${esc(t.id)}">${esc(t.name)}</option>`
  ).join("");
 
+ el.innerHTML=
+  '<option value="">Select tournament</option>'+options;
+
+ if(filtered.some(t=>String(t.id)===old)){
+  el.value=old;
+ }
+}
+
+function filterTournamentSelect(id, searchId){
+ renderTournamentSelect(id,searchId);
+}
+
+function fillTournamentSelects(){
  const tournamentSelects=[
-  "fixtureTournament",
-  "standingTournament",
-  "analyticsTournament",
-  "exportFixtureTournament",
-  "exportStandingTournament",
-  "exportAnalyticsTournament"
+  ["fixtureTournament","fixtureTournamentSearch"],
+  ["standingTournament","standingTournamentSearch"],
+  ["analyticsTournament","analyticsTournamentSearch"],
+  ["exportFixtureTournament","exportFixtureTournamentSearch"],
+  ["exportStandingTournament","exportStandingTournamentSearch"],
+  ["exportAnalyticsTournament","exportAnalyticsTournamentSearch"]
  ];
 
- tournamentSelects.forEach(id=>{
-  const el=$(id);
-  if(el){
-   const old=el.value;
-   el.innerHTML=
-    '<option value="">Select tournament</option>'+options;
-
-   if(state.tournaments.some(t=>String(t.id)===old)){
-    el.value=old;
-   }
-  }
+ tournamentSelects.forEach(([id,searchId])=>{
+  renderTournamentSelect(id,searchId);
  });
 }
 
