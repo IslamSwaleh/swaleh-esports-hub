@@ -1097,9 +1097,20 @@ console.log("ADMIN STATUS:", {
 }
 
 
+
 function renderTournaments(){
- $("tournamentList").innerHTML=state.tournaments.length?
- state.tournaments.map(t=>`
+ const container=$("tournamentList");
+ const search=$("tournamentListSearch");
+ if(!container)return;
+
+ const query=(search?.value||"").trim().toLowerCase();
+
+ const filtered=state.tournaments.filter(t=>
+  String(t.name||"").toLowerCase().includes(query)
+ );
+
+ container.innerHTML=filtered.length?
+ filtered.map(t=>`
   <div class="card">
    <div class="row">
     <span class="pill">${esc(t.status)}</span>
@@ -1116,8 +1127,10 @@ function renderTournaments(){
     `:""}
    </div>
   </div>
- `).join(""):`<div class="empty">No tournaments available.</div>`;
+ `).join(""):
+ `<div class="empty">${query?"No matching tournaments found.":"No tournaments available."}</div>`;
 }
+
 
  
 function openTournamentForm(t=null){
