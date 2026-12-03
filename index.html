@@ -1166,7 +1166,162 @@ function openTournamentForm(t=null){
   }
  });
 }
+async function openTeamInvitationManager(){
+ if(!state.isIndependentSuperAdmin){
+  return toast("Access denied.",true);
+ }
 
+ openModal("TEAM ORGANIZER INVITATIONS",`
+  <div class="field">
+   <label>Select Tournament</label>
+   <select id="inviteTournament">
+    <option value="">Loading tournaments...</option>
+   </select>
+  </div>
+
+  <button class="btn" id="generateTeamInvite">
+   GENERATE INVITATION CODE
+  </button>
+
+  <div id="generatedInviteCode" style="margin-top:15px;"></div>
+
+  <hr style="margin:20px 0;">
+
+  <h3>Invitation History</h3>
+  <div id="teamInviteHistory">Loading...</div>
+ `);
+
+ const tournamentSelect=$("inviteTournament");
+ const generateButton=$("generateTeamInvite");
+ const codeBox=$("generatedInviteCode");
+ const historyBox=$("teamInviteHistory");
+
+ const {data:tournaments,error}=await sb
+  .from("tournaments")
+  .select("id,name")
+  .eq("organizer_id",state.user.id)
+  .order("created_at",{ascending:false});
+
+ if(error){
+  tournamentSelect.innerHTML="<option>Could not load tournaments</option>";
+  toast(error.message,true);
+  return;
+ }
+
+ if(!tournaments||!tournaments.length){
+  tournamentSelect.innerHTML="<option value=''>No tournaments found</option>";
+  return;
+ }
+
+ tournamentSelect.innerHTML=
+  '<option value="">Choose tournament</option>'+
+  tournaments.map(t=>
+   `<option value="${esc(t.id)}">${esc(t.name)}</option>`
+  ).join("");
+
+ async function loadInvitationHistory(){
+  historyBox.innerHTML="Loading invitations...";
+
+  const {data,error}=await sb.rpc("get_my_team_invitations");
+
+  if(error){
+   historyBox.innerHTML="Could not load invitations.";
+   toast(error.message,true);
+   return;
+  }
+
+  if(!data||!data.length){
+   historyBox.innerHTML="<p>No invitations generated yet.</p>";
+   return;
+  }
+
+  historyBox.innerHTML=data.map(inv=>`
+   <div class="card" style="margin-top:10px;">
+    <h3>${esc(inv.tournament_name)}</h3>
+    <p>Status: <strong>${esc(inv.invitation_status)}</strong></p>
+    <p>Expires: ${new Date(inv.expires_at).toLocaleString()}</p>
+    ${inv.invitation_status==="pending"?
+     `<button class="btn danger" data-revoke="${esc(inv.invitation_id)}">Revoke Code</button>`
+     :""}
+   </div>
+  `).join("");
+
+  historyBox.querySelectorAll("[data-revoke]").forEach(button=>{
+   button.addEventListener("click",async()=>{
+    if(!confirm("Revoke this unused invitation?"))return;
+
+    button.disabled=true;
+
+    const {error}=await sb.rpc(
+     "revoke_team_organizer_invitation",
+     {p_invitation_id:button.dataset.revoke}
+    );
+
+    if(error){
+     toast(error.message,true);
+     button.disabled=false;
+     return;
+    }
+
+    toast("Invitation revoked.");
+    await loadInvitationHistory();
+   });
+  });
+ }
+
+ generateButton.addEventListener("click",async()=>{
+  const tournamentId=tournamentSelect.value;
+
+  if(!tournamentId){
+   return toast("Choose a tournament first.",true);
+  }
+
+  generateButton.disabled=true;
+  generateButton.textContent="GENERATING...";
+
+  const {data,error}=await sb.rpc(
+   "create_team_organizer_invitation",
+   {
+    p_tournament_id:tournamentId,
+    p_validity_hours:504
+   }
+  );
+
+  generateButton.disabled=false;
+  generateButton.textContent="GENERATE INVITATION CODE";
+
+  if(error){
+   toast(error.message,true);
+   return;
+  }
+
+  codeBox.innerHTML=`
+   <div class="card">
+    <h3>INVITATION CODE</h3>
+    <h2 style="text-align:center;letter-spacing:2px;">
+     ${esc(data)}
+    </h2>
+    <button class="btn" id="copyTeamInviteCode">
+     COPY CODE
+    </button>
+    <p class="muted">Valid for 21 days. One use only.</p>
+   </div>
+  `;
+
+  $("copyTeamInviteCode").addEventListener("click",async()=>{
+   try{
+    await navigator.clipboard.writeText(data);
+    toast("Invitation code copied!");
+   }catch(error){
+    toast("Copy failed. Select and copy the code manually.",true);
+   }
+  });
+
+  await loadInvitationHistory();
+ });
+
+ await loadInvitationHistory();
+}
 
 function editTournament(id){
  const t=state.tournaments.find(x=>x.id===id);
