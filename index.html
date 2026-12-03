@@ -545,6 +545,12 @@ async function checkAuth(){
  $("logoutButton").classList.toggle("hidden",!state.user);
  $("adminLockNotice").classList.toggle("hidden",state.isAdmin);
  $("adminDashboard").classList.toggle("hidden",!state.isAdmin);
+ const invitationCard = $("teamInvitationCard");
+
+if(invitationCard){
+ invitationCard.style.display =
+  state.isIndependentSuperAdmin ? "block" : "none";
+}
 
  const adminHeading=document.querySelector("#admin .heading");
 
