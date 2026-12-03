@@ -1331,6 +1331,89 @@ async function openTeamInvitationManager(){
 
  await loadInvitationHistory();
 }
+ async function openJoinTournament(){
+ openModal("JOIN TOURNAMENT",`
+  <p class="muted">
+   Enter the invitation code given to you by your tournament administrator.
+  </p>
+
+  <div class="field">
+   <label>Invitation Code</label>
+   <input id="joinInviteCode"
+    placeholder="SWH-XXXXXXXXXXXXXXXX"
+    autocomplete="off"
+    style="text-transform:uppercase;">
+  </div>
+
+  <button class="btn" id="joinTournamentBtn">
+   JOIN TOURNAMENT
+  </button>
+ `);
+
+ const input=$("joinInviteCode");
+ const button=$("joinTournamentBtn");
+
+ button.addEventListener("click",async()=>{
+  const code=input.value.trim().toUpperCase();
+
+  if(!code){
+   return toast("Enter your invitation code.",true);
+  }
+
+  button.disabled=true;
+  button.textContent="VERIFYING CODE...";
+
+  try{
+   const {data:verification,error:verifyError}=await sb.rpc(
+    "verify_team_organizer_invitation",
+    {p_code:code}
+   );
+
+   if(verifyError)throw verifyError;
+
+   const invite=Array.isArray(verification)?
+    verification[0]:verification;
+
+   if(!invite||!invite.is_valid){
+    throw new Error("Invalid, expired or already used invitation code.");
+   }
+
+   button.textContent="CREATING ACCOUNT...";
+
+   const {data:sessionData,error:sessionError}=await sb.auth.getSession();
+
+   if(sessionError)throw sessionError;
+
+   if(!sessionData.session){
+    const {error:signInError}=await sb.auth.signInAnonymously();
+
+    if(signInError)throw signInError;
+   }
+
+   button.textContent="JOINING TOURNAMENT...";
+
+   const {error:acceptError}=await sb.rpc(
+    "accept_team_organizer_invitation",
+    {p_code:code}
+   );
+
+   if(acceptError)throw acceptError;
+
+   closeModal();
+
+   await checkAuth();
+   await loadAll();
+
+   toast("Welcome! You have joined the tournament.");
+
+  }catch(error){
+   console.error("JOIN TOURNAMENT ERROR:",error);
+   toast(error.message||"Could not join tournament.",true);
+   button.disabled=false;
+   button.textContent="JOIN TOURNAMENT";
+  }
+ });
+}
 
 function editTournament(id){
  const t=state.tournaments.find(x=>x.id===id);
