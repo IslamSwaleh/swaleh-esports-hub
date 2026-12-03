@@ -1466,30 +1466,58 @@ async function deleteTournament(id){
 
 
 
-function renderTournamentSelect(id, searchId){
+function renderTournamentSelect(id,searchId){
  const el=$(id);
  if(!el)return;
 
- const search=$(searchId);
- const query=(search?.value||"").trim().toLowerCase();
  const old=el.value;
-
- const filtered=state.tournaments.filter(t=>
-  !query||
-  String(t.name||"").toLowerCase().includes(query)||
-  String(t.id)===old
- );
-
- const options=filtered.map(t=>
+ const options=state.tournaments.map(t=>
   `<option value="${esc(t.id)}">${esc(t.name)}</option>`
  ).join("");
 
  el.innerHTML=
   '<option value="">Select tournament</option>'+options;
 
- if(filtered.some(t=>String(t.id)===old)){
+ if(state.tournaments.some(t=>String(t.id)===old)){
   el.value=old;
  }
+
+ const search=$(searchId);
+ const box=$(id+"Suggestions");
+ if(!search||!box)return;
+
+ const query=search.value.trim().toLowerCase();
+ box.innerHTML="";
+
+ if(!query)return;
+
+ const filtered=state.tournaments.filter(t=>
+  String(t.name||"").toLowerCase().includes(query)
+ );
+
+ if(!filtered.length){
+  box.textContent="No tournaments found.";
+  return;
+ }
+
+ filtered.forEach(t=>{
+  const button=document.createElement("button");
+  button.type="button";
+  button.className="btn small";
+  button.textContent=t.name;
+  button.style.display="block";
+  button.style.width="100%";
+  button.style.marginTop="5px";
+
+  button.onclick=()=>{
+   el.value=String(t.id);
+   search.value=t.name;
+   box.innerHTML="";
+   el.dispatchEvent(new Event("change",{bubbles:true}));
+  };
+
+  box.appendChild(button);
+ });
 }
 
 function filterTournamentSelect(id, searchId){
