@@ -1483,20 +1483,57 @@ function viewTournament(id){
    TOURNAMENT REGISTRATIONS
 ===================================== */
 
+
 async function openRegistration(tournamentId){
  if(!requireAdmin())return;
 
- const {data:registered,error}=await sb
+ const {data:registered,error:regError}=await sb
   .from("tournament_registrations")
   .select("gamer_id")
   .eq("tournament_id",tournamentId);
 
- if(error)return toast(error.message,true);
+ if(regError)return toast(regError.message,true);
 
  const selected=new Set((registered||[]).map(r=>r.gamer_id));
 
  openModal("TOURNAMENT PARTICIPANTS",`
   <p>Select gamers who will participate.</p>
+
+  ${state.isTeamOrganizer?`
+   <div class="card" style="margin-bottom:15px">
+    <h3>ADD NEW GAMER</h3>
+
+    <div class="field">
+     <label>Full Name</label>
+     <input id="newGamerName" placeholder="Gamer full name">
+    </div>
+
+    <div class="field">
+     <label>eFootball Username</label>
+     <input id="newGamerUsername" placeholder="eFootball username">
+    </div>
+
+    <div class="field">
+     <label>WhatsApp Number</label>
+     <input id="newGamerWhatsapp" placeholder="Optional">
+    </div>
+
+    <div class="field">
+     <label>WhatsApp Username</label>
+     <input id="newGamerWhatsappUsername" placeholder="Optional">
+    </div>
+
+    <div class="field">
+     <label>Avatar URL</label>
+     <input id="newGamerAvatar" placeholder="Optional">
+    </div>
+
+    <button class="btn" id="addTournamentGamerBtn" type="button">
+     ADD GAMER TO THIS TOURNAMENT
+    </button>
+   </div>
+  `:""}
+
   <div id="registrationChoices">
    ${state.gamers.map(g=>`
     <label style="display:flex;gap:10px;padding:9px;border-bottom:1px solid #443916">
@@ -1505,9 +1542,56 @@ async function openRegistration(tournamentId){
     </label>
    `).join("")}
   </div>
-  <button class="btn" onclick="saveRegistrations('${tournamentId}')">Save Participants</button>
+
+  <button class="btn" onclick="saveRegistrations('${tournamentId}')">
+   Save Participants
+  </button>
  `);
+
+ if(state.isTeamOrganizer){
+  $("addTournamentGamerBtn").addEventListener("click",async()=>{
+   const button=$("addTournamentGamerBtn");
+
+   const fullName=$("newGamerName").value.trim();
+   const username=$("newGamerUsername").value.trim();
+
+   if(!fullName||!username){
+    return toast("Enter full name and eFootball username.",true);
+   }
+
+   button.disabled=true;
+   button.textContent="ADDING GAMER...";
+
+   try{
+    const {error}=await sb.rpc(
+     "add_gamer_to_assigned_tournament",
+     {
+      p_tournament_id:tournamentId,
+      p_full_name:fullName,
+      p_game_username:username,
+      p_whatsapp_number:$("newGamerWhatsapp").value.trim()||null,
+      p_whatsapp_username:$("newGamerWhatsappUsername").value.trim()||null,
+      p_avatar_url:$("newGamerAvatar").value.trim()||null
+     }
+    );
+
+    if(error)throw error;
+
+    toast("Gamer added and registered successfully!");
+
+    await loadGamers();
+    await openRegistration(tournamentId);
+
+   }catch(error){
+    console.error("ADD TOURNAMENT GAMER ERROR:",error);
+    toast(error.message||"Could not add gamer.",true);
+    button.disabled=false;
+    button.textContent="ADD GAMER TO THIS TOURNAMENT";
+   }
+  });
+ }
 }
+
 
 async function saveRegistrations(tournamentId){
  if(!requireAdmin())return;
