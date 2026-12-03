@@ -442,14 +442,21 @@ function requireAdmin(){
    AUTHENTICATION - ORGANIZER SYSTEM
 ===================================== */
 
+
 async function checkAuth(){
  const {data:{session},error:sessionError}=await sb.auth.getSession();
 
  state.user=session?.user||null;
  state.role=null;
+
  state.isAdmin=false;
  state.isOrganizer=false;
  state.isSuperAdmin=false;
+ state.isIndependentSuperAdmin=false;
+ state.isIndependentOrganizer=false;
+ state.isTeamOrganizer=false;
+ state.isMainSuperAdmin=false;
+
  state.adminCheckError=sessionError?.message||null;
 
  if(state.user){
@@ -463,26 +470,60 @@ async function checkAuth(){
    state.adminCheckError=adminError.message;
    console.error("ROLE CHECK ERROR:",adminError);
   }else if(adminRow){
+
    state.role=adminRow.role;
-   state.isSuperAdmin=adminRow.role==="super_admin";
-   state.isOrganizer=adminRow.role==="organizer";
-   state.isAdmin=state.isSuperAdmin||state.isOrganizer;
+
+   state.isMainSuperAdmin=[
+    "super_admin",
+    "main_super_admin"
+   ].includes(adminRow.role);
+
+   state.isSuperAdmin=state.isMainSuperAdmin;
+
+   state.isIndependentSuperAdmin=
+    adminRow.role==="independent_super_admin";
+
+   state.isIndependentOrganizer=
+    adminRow.role==="independent_tournament_organizer";
+
+   state.isTeamOrganizer=
+    adminRow.role==="team_organizer";
+
+   state.isOrganizer=[
+    "organizer",
+    "independent_super_admin",
+    "independent_tournament_organizer",
+    "team_organizer"
+   ].includes(adminRow.role);
+
+   state.isAdmin=
+    state.isMainSuperAdmin||
+    state.isIndependentSuperAdmin||
+    state.isIndependentOrganizer||
+    state.isTeamOrganizer||
+    adminRow.role==="organizer";
   }
  }
 
  $("authButton").textContent=
-  state.isSuperAdmin?"👑 Super Admin Active":
-  state.isOrganizer?"Organizer Active":"Login / Sign Up";
+  state.isMainSuperAdmin?"👑 Main Super Admin Active":
+  state.isIndependentSuperAdmin?"Independent Super Admin Active":
+  state.isTeamOrganizer?"Team Organizer Active":
+  state.isOrganizer?"Organizer Active":
+  "Login / Sign Up";
 
  $("logoutButton").classList.toggle("hidden",!state.user);
  $("adminLockNotice").classList.toggle("hidden",state.isAdmin);
  $("adminDashboard").classList.toggle("hidden",!state.isAdmin);
 
  const adminHeading=document.querySelector("#admin .heading");
+
  if(adminHeading){
-  adminHeading.textContent=state.isSuperAdmin
-   ?"SUPER ADMIN CONTROL CENTRE"
-   :"ORGANIZER CONTROL CENTRE";
+  adminHeading.textContent=
+   state.isMainSuperAdmin?"MAIN SUPER ADMIN CONTROL CENTRE":
+   state.isIndependentSuperAdmin?"INDEPENDENT SUPER ADMIN CENTRE":
+   state.isTeamOrganizer?"TEAM ORGANIZER CENTRE":
+   "ORGANIZER CONTROL CENTRE";
  }
 
  document.querySelectorAll(".admin-only").forEach(el=>{
@@ -491,6 +532,7 @@ async function checkAuth(){
 
  return state.isAdmin;
 }
+
 
 function openLogin(){
  if(state.isAdmin){
