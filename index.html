@@ -298,10 +298,11 @@ footer{text-align:center;color:#777;padding:25px;border-top:1px solid var(--line
  <div class="field">
   <label>Search Second Gamer</label>
   <input
-   type="search"
-   id="h2hTwoSearch"
-   placeholder="Search gamer name or username..."
-  >
+ type="search"
+ id="h2hTwoSearch"
+ placeholder="Search gamer name or username..."
+ oninput="filterGamerSelect('h2hTwo','h2hTwoSearch')"
+>
   <div id="h2hTwoSuggestions"></div>
   <label>Second gamer</label>
   <select id="h2hTwo"></select>
