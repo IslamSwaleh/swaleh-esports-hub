@@ -281,9 +281,32 @@ footer{text-align:center;color:#777;padding:25px;border-top:1px solid var(--line
 <section id="headtohead" class="section">
  <h2 class="heading">HEAD TO HEAD</h2>
  <div class="formgrid">
-  <div class="field"><label>First gamer</label><select id="h2hOne"></select></div>
-  <div class="field"><label>Second gamer</label><select id="h2hTwo"></select></div>
+
+ <div class="field">
+  <label>Search First Gamer</label>
+  <input
+   type="search"
+   id="h2hOneSearch"
+   placeholder="Search gamer name or username..."
+  >
+  <div id="h2hOneSuggestions"></div>
+  <label>First gamer</label>
+  <select id="h2hOne"></select>
  </div>
+
+ <div class="field">
+  <label>Search Second Gamer</label>
+  <input
+   type="search"
+   id="h2hTwoSearch"
+   placeholder="Search gamer name or username..."
+  >
+  <div id="h2hTwoSuggestions"></div>
+  <label>Second gamer</label>
+  <select id="h2hTwo"></select>
+ </div>
+
+</div>
  <button class="btn" onclick="showHeadToHead()">Compare Gamers</button>
  <div id="h2hResult"></div>
 </section>
