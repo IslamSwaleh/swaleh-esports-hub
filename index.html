@@ -848,6 +848,13 @@ function renderGamers(){
 $("gamerSearch").addEventListener("input",renderGamers);
 
 function openGamerForm(g=null){
+ if(state.isTeamOrganizer){
+  return toast(
+   "Please add gamers through Tournament Participants.",
+   true
+  );
+ }
+
  if(!requireAdmin())return;
 
  openModal(g?"EDIT GAMER":"REGISTER GAMER",`
