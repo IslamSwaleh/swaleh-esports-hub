@@ -224,7 +224,17 @@ footer{text-align:center;color:#777;padding:25px;border-top:1px solid var(--line
 
 <section id="standings" class="section">
  <h2 class="heading">LEAGUE TABLE</h2>
- <div class="field"><label>Select tournament</label><select id="standingTournament"></select></div>
+ <div class="field">
+ <label>Search tournament</label>
+ <input
+  type="search"
+  id="standingTournamentSearch"
+  placeholder="Type tournament name..."
+  oninput="filterTournamentSelect('standingTournament','standingTournamentSearch')"
+ >
+ <label>Select tournament</label>
+ <select id="standingTournament"></select>
+</div>
  <div id="standingTable"></div>
 </section>
 
