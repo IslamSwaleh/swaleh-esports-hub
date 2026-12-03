@@ -1029,6 +1029,54 @@ function viewGamer(id){
 }
 
 
+function renderGamerSearch(selectId, searchId){
+ const select=$(selectId);
+ const search=$(searchId);
+ const box=$(selectId+"Suggestions");
+
+ if(!select||!search||!box)return;
+
+ const query=search.value.trim().toLowerCase();
+ box.innerHTML="";
+
+ if(!query)return;
+
+ const filtered=state.gamers.filter(g=>
+  String(g.full_name||"").toLowerCase().includes(query) ||
+  String(g.game_username||"").toLowerCase().includes(query)
+ );
+
+ if(!filtered.length){
+  box.textContent="No gamers found.";
+  return;
+ }
+
+ filtered.forEach(g=>{
+  const button=document.createElement("button");
+  button.type="button";
+  button.className="btn small";
+  button.textContent=g.full_name+
+   (g.game_username?" ("+g.game_username+")":"");
+
+  button.style.display="block";
+  button.style.width="100%";
+  button.style.marginTop="5px";
+
+  button.onclick=()=>{
+   select.value=String(g.id);
+   search.value=g.full_name;
+   box.innerHTML="";
+   select.dispatchEvent(new Event("change",{bubbles:true}));
+  };
+
+  box.appendChild(button);
+ });
+}
+
+function filterGamerSelect(selectId,searchId){
+ renderGamerSearch(selectId,searchId);
+}
+
 function fillGamerSelects(){
  const options=state.gamers.map(g=>
   `<option value="${esc(g.id)}">${esc(g.full_name)}</option>`
