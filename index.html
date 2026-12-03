@@ -328,15 +328,45 @@ footer{text-align:center;color:#777;padding:25px;border-top:1px solid var(--line
 
 <section id="admin" class="section">
  <h2 class="heading">ADMIN CONTROL CENTRE</h2>
- <div id="adminLockNotice" class="notice">Admin login required to manage this hub.</div>
- <div id="adminDashboard" class="hidden">
-  <div class="grid">
-   <div class="card"><h3>Gamer Management</h3><p class="muted">Register and manage gamers.</p><button class="btn" onclick="openGamerForm()">Manage Gamers</button></div>
-   <div class="card"><h3>Tournament Management</h3><p class="muted">Create and manage competitions.</p><button class="btn" onclick="openTournamentForm()">Create Tournament</button></div>
-   <div class="card"><h3>Fixture Management</h3><p class="muted">Generate fixtures and enter scores.</p><button class="btn" onclick="goTo('fixtures')">Manage Fixtures</button></div>
-   <div class="card"><h3>Announcements</h3><p class="muted">Send public hub announcements.</p><button class="btn" onclick="openAnnouncementForm()">New Announcement</button></div>
+ <div id="adminLockNotice" class="notice">
+ Admin login required to manage this hub.
+</div>
+
+<div id="adminDashboard" class="hidden">
+ <div class="grid">
+
+  <div class="card">
+   <h3>Gamer Management</h3>
+   <p class="muted">Register and manage gamers.</p>
+   <button class="btn" onclick="openGamerForm()">Manage Gamers</button>
   </div>
+
+  <div class="card">
+   <h3>Tournament Management</h3>
+   <p class="muted">Create and manage competitions.</p>
+   <button class="btn" onclick="openTournamentForm()">Create Tournament</button>
+  </div>
+
+  <div class="card">
+   <h3>Fixture Management</h3>
+   <p class="muted">Generate fixtures and enter scores.</p>
+   <button class="btn" onclick="goTo('fixtures')">Manage Fixtures</button>
+  </div>
+
+  <div class="card">
+   <h3>Announcements</h3>
+   <p class="muted">Send public hub announcements.</p>
+   <button class="btn" onclick="openAnnouncementForm()">New Announcement</button>
+  </div>
+
+  <div class="card" id="teamInvitationCard" style="display:none;">
+   <h3>Team Organizer Invitations</h3>
+   <p class="muted">Generate a unique code for each tournament.</p>
+   <button class="btn" onclick="openTeamInvitationManager()">Manage Invitations</button>
+  </div>
+
  </div>
+</div>
 </section>
 </main>
 
