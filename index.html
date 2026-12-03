@@ -565,9 +565,23 @@ function openLogin(){
  $("loginForm").addEventListener("submit",signInAdmin);
 }
 
+
 function openSignup(){
- openModal("CREATE ORGANIZER ACCOUNT",`
+ openModal("CREATE YOUR ACCOUNT",`
   <form id="signupForm">
+
+   <div class="field">
+    <label>Account Type</label>
+    <select id="signupRole" required>
+     <option value="independent_tournament_organizer">
+      Independent Tournament Organizer
+     </option>
+     <option value="independent_super_admin">
+      Independent Super Admin
+     </option>
+    </select>
+   </div>
+
    <div class="field">
     <label>Email Address</label>
     <input type="email" id="signupEmail" required autocomplete="email">
@@ -575,24 +589,30 @@ function openSignup(){
 
    <div class="field">
     <label>Password</label>
-    <input type="password" id="signupPassword" required minlength="6" autocomplete="new-password">
+    <input type="password" id="signupPassword" required minlength="8" autocomplete="new-password">
    </div>
 
    <div class="field">
     <label>Confirm Password</label>
-    <input type="password" id="signupConfirm" required minlength="6" autocomplete="new-password">
+    <input type="password" id="signupConfirm" required minlength="8" autocomplete="new-password">
    </div>
 
    <button class="btn" type="submit">Create Account</button>
   </form>
 
-  <p class="muted">By creating an account, you become an Organizer automatically.</p>
+  <div class="notice">
+   <strong>Joining an Organizer's team?</strong>
+   <p>Team Organizers must register through a valid invitation link.</p>
+  </div>
 
-  <button class="btn secondary" onclick="openLogin()">Already have an account? Login</button>
+  <button class="btn secondary" onclick="openLogin()">
+   Already have an account? Login
+  </button>
  `);
 
  $("signupForm").addEventListener("submit",signUpOrganizer);
 }
+
 
 async function signUpOrganizer(e){
  e.preventDefault();
