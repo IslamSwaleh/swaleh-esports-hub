@@ -692,8 +692,34 @@ function openLogin(){
  $("loginForm").addEventListener("submit",signInAdmin);
 }
 
+function toggleLoginPassword(){
+ const input=$("loginPassword");
+ const icon=$("loginEyeIcon");
 
-function openSignup(){
+ if(!input||!icon)return;
+
+ const show=input.type==="password";
+
+ input.type=show?"text":"password";
+
+ icon.innerHTML=show?`
+  <path d="M3 3l18 18"/>
+  <path d="M10.58 10.58a2 2 0 0 0 2.83 2.83"/>
+  <path d="M9.88 5.09A10.94 10.94 0 0 1 12 5c6.4 0 10 7 10 7a13.16 13.16 0 0 1-4 4.5"/>
+  <path d="M6.61 6.61C3.7 8.5 2 12 2 12s3.6 7 10 7a9.77 9.77 0 0 0 5.39-1.61"/>
+ `:`
+  <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/>
+  <circle cx="12" cy="12" r="3"/>
+ `;
+
+ icon.closest("button").setAttribute(
+  "aria-label",
+  show?"Hide password":"Show password"
+ );
+}
+
+ 
+ function openSignup(){
  openModal("CREATE YOUR ACCOUNT",`
   <form id="signupForm">
 
