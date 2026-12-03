@@ -1536,11 +1536,18 @@ async function saveRegistrations(tournamentId){
   if(error)return toast(error.message,true);
  }
 
- const additions=ids.filter(id=>!existingIds.has(id)).map(id=>({
-  tournament_id:tournamentId,
-  gamer_id:id,
-  user_id:state.user.id
- }));
+ const tournament=state.tournaments.find(t=>t.id===tournamentId);
+
+if(!tournament){
+ return toast("Tournament not found.",true);
+}
+
+const additions=ids.filter(id=>!existingIds.has(id)).map(id=>({
+ tournament_id:tournamentId,
+ gamer_id:id,
+ user_id:state.user.id,
+ organizer_id:tournament.organizer_id
+}));
 
  if(additions.length){
   const {error}=await sb.from("tournament_registrations").insert(additions);
