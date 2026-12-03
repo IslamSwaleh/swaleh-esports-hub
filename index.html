@@ -247,6 +247,13 @@ footer{text-align:center;color:#777;padding:25px;border-top:1px solid var(--line
 
  <div class="field">
   <label>Select Tournament</label>
+  <input
+ type="search"
+ id="analyticsTournamentSearch"
+ placeholder="Type tournament name..."
+ oninput="filterTournamentSelect('analyticsTournament','analyticsTournamentSearch')"
+>
+
   <select id="analyticsTournament">
    <option value="">Select tournament</option>
   </select>
