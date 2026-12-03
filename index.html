@@ -642,13 +642,17 @@ async function signUpOrganizer(e){
  }
 }
 
+
 async function signInAdmin(e){
  e.preventDefault();
 
  const email=$("loginEmail").value.trim();
  const password=$("loginPassword").value;
 
- const {error}=await sb.auth.signInWithPassword({email,password});
+ const {error}=await sb.auth.signInWithPassword({
+  email,
+  password
+ });
 
  if(error){
   toast(error.message,true);
@@ -671,11 +675,19 @@ async function signInAdmin(e){
 
  closeModal();
 
- toast(state.isSuperAdmin?"Welcome, Super Admin!":"Welcome, Organizer!");
+ const welcomeMessage=
+  state.isMainSuperAdmin?"Welcome, Main Super Admin!":
+  state.isIndependentSuperAdmin?"Welcome, Independent Super Admin!":
+  state.isTeamOrganizer?"Welcome, Team Organizer!":
+  state.isIndependentOrganizer?"Welcome, Independent Organizer!":
+  "Welcome, Organizer!";
+
+ toast(welcomeMessage);
 
  await loadAll();
  goTo("admin");
 }
+
 
 async function logout(){
  const {error}=await sb.auth.signOut();
