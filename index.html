@@ -191,7 +191,16 @@ footer{text-align:center;color:#777;padding:25px;border-top:1px solid var(--line
 
 <section id="tournaments" class="section">
  <div class="row"><h2 class="heading">TOURNAMENTS</h2><button class="btn admin-only hidden" onclick="openTournamentForm()">+ Create Tournament</button></div>
- <div id="tournamentList" class="grid"></div>
+ <div class="field">
+ <label>Search tournament</label>
+ <input
+  type="search"
+  id="tournamentListSearch"
+  placeholder="Search tournament by name..."
+ >
+</div>
+
+<div id="tournamentList" class="grid"></div>
 </section>
 
 <section id="fixtures" class="section">
